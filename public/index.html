@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lấy Public Key — SecureAuth</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/forge/0.10.0/forge.min.js"></script>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0a0e1a;
+      --surface: #0f1828;
+      --surface2: #060c18;
+      --border: #1e3048;
+      --blue: #4fc3f7;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --red: #ff6b6b;
+      --text: #c8d8e8;
+      --muted: #5a7a9a;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Courier New', monospace;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    /* header */
+    .header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .header h1 {
+      font-size: 1.6rem;
+      color: var(--blue);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .header p {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 0.4rem;
+      letter-spacing: 1px;
+    }
+
+    .badge {
+      display: inline-block;
+      margin-top: 0.6rem;
+      background: #0d2a1a;
+      border: 1px solid #1a5c3a;
+      color: var(--green);
+      font-size: 0.65rem;
+      padding: 3px 12px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+    }
+
+    /* nav */
+    .nav {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      justify-content: center;
+    }
+
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.78rem;
+      letter-spacing: 1px;
+      padding: 6px 18px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+
+    .nav a.active {
+      color: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .nav a:hover {
+      color: var(--text);
+      border-color: var(--muted);
+    }
+
+    /* panel */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .panel-title {
+      font-size: 0.7rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+
+    .dot.green {
+      background: var(--green);
+    }
+
+    .dot.amber {
+      background: var(--amber);
+    }
+
+    label {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+      margin-bottom: 0.4rem;
+      margin-top: 1rem;
+    }
+
+    label:first-of-type {
+      margin-top: 0;
+    }
+
+    textarea,
+    input[type=text] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text);
+      font-family: 'Courier New', monospace;
+      font-size: 0.72rem;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.2s;
+      resize: vertical;
+    }
+
+    textarea:focus,
+    input:focus {
+      border-color: var(--blue);
+    }
+
+    .key-area {
+      color: var(--green);
+      font-size: 0.65rem;
+      min-height: 120px;
+    }
+
+    .cipher-area {
+      color: var(--red);
+      min-height: 80px;
+    }
+
+    .btn {
+      padding: 9px 20px;
+      border: none;
+      border-radius: 5px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-blue {
+      background: #1565c0;
+      color: #e3f2fd;
+    }
+
+    .btn-blue:hover {
+      background: #1976d2;
+    }
+
+    .btn-green {
+      background: #1b5e20;
+      color: #e8f5e9;
+    }
+
+    .btn-green:hover {
+      background: #2e7d32;
+    }
+
+    .btn-copy {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-copy:hover {
+      color: var(--text);
+      border-color: var(--muted);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    .status {
+      font-size: 0.72rem;
+      margin-top: 0.6rem;
+      min-height: 18px;
+    }
+
+    .ok {
+      color: var(--green);
+    }
+
+    .err {
+      color: var(--red);
+    }
+
+    .info-text {
+      color: var(--muted);
+    }
+
+    .step-explain {
+      background: var(--surface2);
+      border-left: 3px solid var(--blue);
+      border-radius: 0 5px 5px 0;
+      padding: 0.8rem 1rem;
+      font-size: 0.75rem;
+      line-height: 1.8;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .step-explain span {
+      color: var(--text);
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.6rem;
+      padding: 2px 8px;
+      border-radius: 3px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .tag-pub {
+      background: #001a1a;
+      border: 1px solid #005c5c;
+      color: #22d3ee;
+    }
+
+    .tag-priv {
+      background: #1a1000;
+      border: 1px solid #5c3d00;
+      color: var(--amber);
+    }
+
+    a.goto {
+      color: var(--blue);
+      text-decoration: none;
+      font-size: 0.8rem;
+    }
+
+    a.goto:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <div class="header">
+      <h1>SecureAuth RSA</h1>
+      <p>Hệ thống xác thực mã hóa bất đối xứng</p>
+      <span class="badge">&#9679; DEFENSE TEAM — RSA-2048</span>
+    </div>
+
+    <div class="nav">
+      <a href="index.html" class="active">Lấy Public Key & Mã hóa</a>
+      <a href="verify.html">Xác thực bản mã</a>
+    </div>
+
+    <div class="step-explain">
+      <span>Bước 1:</span> Lấy Public Key từ server về.<br>
+      <span>Bước 2:</span> Nhập PIN của bạn, nhấn <span>Mã hóa</span> → trình duyệt mã hóa bằng Public Key thành
+      ciphertext.<br>
+      <span>Bước 3:</span> Copy ciphertext → sang trang <a href="verify.html" class="goto">Xác thực</a> để gửi lên
+      server kiểm tra.
+    </div>
+
+    <!-- Panel 1: Lấy Public Key -->
+    <div class="panel">
+      <div class="panel-title"><span class="dot"></span>Public Key từ Server <span class="tag tag-pub">PUBLIC</span>
+      </div>
+
+      <label>Public Key (PEM format)</label>
+      <textarea class="key-area" id="pub-key" rows="7" readonly
+        placeholder="Nhấn nút bên dưới để lấy Public Key từ server..."></textarea>
+
+      <div class="btn-row">
+        <button class="btn btn-blue" onclick="fetchPublicKey()">Lấy Public Key</button>
+        <button class="btn btn-copy" onclick="copyText('pub-key', 'copy-key-status')">Copy Key</button>
+      </div>
+      <div class="status" id="copy-key-status"></div>
+      <div class="status" id="key-status"></div>
+    </div>
+
+    <!-- Panel 2: Mã hóa PIN -->
+    <div class="panel">
+      <div class="panel-title"><span class="dot amber"></span>Mã hóa PIN của bạn</div>
+
+      <label>Nhập PIN cần mã hóa</label>
+      <input type="text" id="pin-input" placeholder="Ví dụ: 1234" maxlength="20" />
+
+      <label>Ciphertext (Base64) — gửi cái này lên server</label>
+      <textarea class="cipher-area" id="cipher-out" rows="4" readonly
+        placeholder="Ciphertext sẽ hiện ở đây sau khi mã hóa..."></textarea>
+
+      <div class="btn-row">
+        <button class="btn btn-green" onclick="encryptPin()">Mã hóa PIN</button>
+        <button class="btn btn-copy" onclick="copyText('cipher-out', 'copy-cipher-status')">Copy Ciphertext</button>
+      </div>
+      <div class="status" id="copy-cipher-status"></div>
+      <div class="status" id="enc-status"></div>
+
+      <div style="margin-top: 1.2rem; font-size: 0.72rem; color: var(--muted);">
+        Sau khi copy ciphertext → <a href="verify.html" class="goto">sang trang Xác thực ↗</a>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let publicKeyObj = null;
+
+    async function fetchPublicKey() {
+      const st = document.getElementById('key-status');
+      st.className = 'status info-text';
+      st.textContent = 'Đang lấy Public Key từ server...';
+      try {
+        const res = await fetch('/api/public-key');
+        const data = await res.json();
+        document.getElementById('pub-key').value = data.publicKey;
+        publicKeyObj = forge.pki.publicKeyFromPem(data.publicKey);
+        st.className = 'status ok';
+        st.textContent = 'Lấy Public Key thành công!';
+      } catch (e) {
+        st.className = 'status err';
+        st.textContent = 'Lỗi: Không kết nối được server. Chắc chắn server đang chạy chưa?';
+      }
+    }
+
+    function encryptPin() {
+      const st = document.getElementById('enc-status');
+      const pin = document.getElementById('pin-input').value.trim();
+      if (!pin) { st.className = 'status err'; st.textContent = 'Vui lòng nhập PIN!'; return; }
+      if (!publicKeyObj) { st.className = 'status err'; st.textContent = 'Chưa có Public Key! Hãy lấy key trước.'; return; }
+      try {
+        const encrypted = publicKeyObj.encrypt(pin, 'RSAES-PKCS1-V1_5');
+        const b64 = forge.util.encode64(encrypted);
+        document.getElementById('cipher-out').value = b64;
+        st.className = 'status ok';
+        st.textContent = 'Mã hóa thành công! Copy ciphertext và sang trang Xác thực.';
+      } catch (e) {
+        st.className = 'status err';
+        st.textContent = 'Lỗi mã hóa: ' + e.message;
+      }
+    }
+
+    function copyText(id, statusId) {
+      const val = document.getElementById(id).value;
+      if (!val) return;
+      navigator.clipboard.writeText(val).then(() => {
+        const el = document.getElementById(statusId);
+        el.className = 'status ok';
+        el.textContent = 'Đã copy!';
+        setTimeout(() => { el.textContent = ''; }, 2000);
+      });
+    }
+
+    // Tự động lấy key khi load trang
+    fetchPublicKey();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Xác thực — SecureAuth</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0e1a; --surface: #0f1828; --surface2: #060c18;
+      --border: #1e3048; --blue: #4fc3f7; --green: #4ade80;
+      --amber: #fbbf24; --red: #ff6b6b; --text: #c8d8e8; --muted: #5a7a9a;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Courier New', monospace;
+           min-height: 100vh; padding: 2rem 1rem; }
+
+    .container { max-width: 800px; margin: 0 auto; }
+
+    .header { text-align: center; margin-bottom: 2.5rem; }
+    .header h1 { font-size: 1.6rem; color: var(--blue); letter-spacing: 3px; text-transform: uppercase; }
+    .header p  { color: var(--muted); font-size: 0.78rem; margin-top: 0.4rem; letter-spacing: 1px; }
+    .badge { display: inline-block; margin-top: 0.6rem; background: #0d2a1a;
+             border: 1px solid #1a5c3a; color: var(--green); font-size: 0.65rem;
+             padding: 3px 12px; border-radius: 20px; letter-spacing: 1px; }
+
+    .nav { display: flex; gap: 1rem; margin-bottom: 2rem; justify-content: center; }
+    .nav a { color: var(--muted); text-decoration: none; font-size: 0.78rem; letter-spacing: 1px;
+             padding: 6px 18px; border: 1px solid var(--border); border-radius: 4px; transition: all 0.2s; }
+    .nav a.active { color: var(--blue); border-color: var(--blue); }
+    .nav a:hover  { color: var(--text); border-color: var(--muted); }
+
+    .panel { background: var(--surface); border: 1px solid var(--border);
+             border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .panel-title { font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase;
+                   color: var(--blue); margin-bottom: 1.2rem; display: flex; align-items: center; gap: 8px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+    .dot.green { background: var(--green); }
+
+    label { display: block; font-size: 0.7rem; color: var(--muted);
+            letter-spacing: 1px; margin-bottom: 0.4rem; margin-top: 1rem; }
+    label:first-of-type { margin-top: 0; }
+
+    textarea, input[type=text] {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--text); font-family: 'Courier New', monospace;
+      font-size: 0.72rem; padding: 10px 12px; outline: none;
+      transition: border-color 0.2s; resize: vertical;
+    }
+    textarea:focus, input:focus { border-color: var(--blue); }
+
+    .cipher-area { color: var(--red); min-height: 80px; }
+
+    .btn { width: 100%; padding: 11px; border: none; border-radius: 5px;
+           font-family: 'Courier New', monospace; font-size: 0.85rem; font-weight: 700;
+           letter-spacing: 1px; cursor: pointer; transition: all 0.2s; margin-top: 1rem; }
+    .btn-primary { background: #1565c0; color: #e3f2fd; }
+    .btn-primary:hover { background: #1976d2; }
+    .btn-primary:disabled { background: #1e2a3a; color: #3a5a7a; cursor: not-allowed; }
+    .btn:active { transform: scale(0.98); }
+
+    .status { font-size: 0.72rem; margin-top: 0.6rem; min-height: 18px; }
+    .ok  { color: var(--green); }
+    .err { color: var(--red); }
+    .info-text { color: var(--muted); }
+
+    .step-explain {
+      background: var(--surface2); border-left: 3px solid var(--blue);
+      border-radius: 0 5px 5px 0; padding: 0.8rem 1rem;
+      font-size: 0.75rem; line-height: 1.8; color: var(--muted); margin-bottom: 1.5rem;
+    }
+    .step-explain span { color: var(--text); }
+
+    /* Result card */
+    .result-card { display: none; background: #061a0e; border: 1px solid #1a5c3a;
+                   border-radius: 8px; padding: 1.3rem; margin-top: 1.2rem; }
+    .result-card.show { display: block; }
+    .result-card h3 { color: var(--green); font-size: 0.75rem; letter-spacing: 2px; margin-bottom: 1rem; }
+    .info-row { display: flex; justify-content: space-between; padding: 7px 0;
+                border-bottom: 1px solid #1a3a24; font-size: 0.82rem; }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { color: var(--muted); }
+    .info-value { color: var(--text); font-weight: 600; }
+    .badge-role { font-size: 0.65rem; padding: 2px 10px; border-radius: 4px;
+                  background: #1b5e20; color: #a5d6a7; }
+    .badge-role.admin { background: #4a1e00; color: var(--amber); }
+
+    .fail-card { display: none; background: #1a0606; border: 1px solid #5c1a1a;
+                 border-radius: 8px; padding: 1.2rem; margin-top: 1.2rem; text-align: center; }
+    .fail-card.show { display: block; }
+    .fail-card p  { color: var(--red); font-size: 0.85rem; margin-bottom: 0.4rem; }
+    .fail-card small { color: #7a3a3a; font-size: 0.72rem; }
+
+    a.goto { color: var(--blue); text-decoration: none; }
+    a.goto:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>SecureAuth RSA</h1>
+    <p>Hệ thống xác thực mã hóa bất đối xứng</p>
+    <span class="badge">&#9679; DEFENSE TEAM — RSA-2048</span>
+  </div>
+
+  <div class="nav">
+    <a href="index.html">Lấy Public Key & Mã hóa</a>
+    <a href="verify.html" class="active">Xác thực bản mã</a>
+  </div>
+
+  <div class="step-explain">
+    <span>Trang này mô phỏng phía Server.</span><br>
+    Paste ciphertext (đã mã hóa bằng Public Key) vào đây → Server dùng <span>Private Key</span> giải mã → đối chiếu database → trả kết quả.
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot green"></span>Gửi bản mã để xác thực</div>
+
+    <label>Username</label>
+    <input type="text" id="username" placeholder="Nhập username (alice / bob / admin)..." />
+
+    <label>Ciphertext (Base64) — paste từ trang Mã hóa</label>
+    <textarea class="cipher-area" id="ciphertext" rows="5"
+      placeholder="Paste ciphertext vào đây..."></textarea>
+
+    <button class="btn btn-primary" id="verify-btn" onclick="verify()">
+      Gửi lên Server xác thực
+    </button>
+
+    <div class="status" id="verify-status"></div>
+
+    <!-- Success -->
+    <div class="result-card" id="result-ok">
+      <h3>&#10003; XÁC THỰC THÀNH CÔNG</h3>
+      <div class="info-row">
+        <span class="info-label">Họ tên</span>
+        <span class="info-value" id="res-fullname">—</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Username</span>
+        <span class="info-value" id="res-username">—</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Email</span>
+        <span class="info-value" id="res-email">—</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Quyền</span>
+        <span class="info-value"><span class="badge-role" id="res-role">user</span></span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Thuật toán</span>
+        <span class="info-value" style="color:var(--blue); font-size:0.75rem;">RSA-2048 / OAEP-SHA256</span>
+      </div>
+    </div>
+
+    <!-- Fail -->
+    <div class="fail-card" id="result-fail">
+      <p>&#10007; XÁC THỰC THẤT BẠI</p>
+      <small id="fail-msg">Sai username hoặc bản mã không hợp lệ</small>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  async function verify() {
+    const btn        = document.getElementById('verify-btn');
+    const st         = document.getElementById('verify-status');
+    const username   = document.getElementById('username').value.trim();
+    const ciphertext = document.getElementById('ciphertext').value.trim();
+
+    document.getElementById('result-ok').classList.remove('show');
+    document.getElementById('result-fail').classList.remove('show');
+
+    if (!username || !ciphertext) {
+      st.className = 'status err';
+      st.textContent = 'Vui lòng nhập đủ username và ciphertext!';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Đang gửi lên server...';
+    st.className = 'status info-text';
+    st.textContent = 'Server đang giải mã và đối chiếu database...';
+
+    try {
+      const res  = await fetch('/api/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, ciphertext })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        st.className = 'status ok';
+        st.textContent = 'Server xác thực thành công!';
+        const u = data.user;
+        document.getElementById('res-fullname').textContent = u.fullname;
+        document.getElementById('res-username').textContent = u.username;
+        document.getElementById('res-email').textContent    = u.email;
+        const roleBadge = document.getElementById('res-role');
+        roleBadge.textContent = u.role;
+        roleBadge.className = 'badge-role' + (u.role === 'admin' ? ' admin' : '');
+        document.getElementById('result-ok').classList.add('show');
+      } else {
+        st.className = 'status err';
+        st.textContent = data.message;
+        document.getElementById('fail-msg').textContent = data.message;
+        document.getElementById('result-fail').classList.add('show');
+      }
+    } catch (e) {
+      st.className = 'status err';
+      st.textContent = 'Lỗi kết nối server. Chắc chắn server đang chạy chưa?';
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Gửi lên Server xác thực';
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "username": "alice",
+    "pin": "1234",
+    "email": "alice@example.com",
+    "role": "user",
+    "fullname": "Nguyễn Thị Alice"
+  },
+  {
+    "id": 2,
+    "username": "bob",
+    "pin": "5678",
+    "email": "bob@example.com",
+    "role": "user",
+    "fullname": "Trần Văn Bob"
+  },
+  {
+    "id": 3,
+    "username": "admin",
+    "pin": "0000",
+    "email": "admin@example.com",
+    "role": "admin",
+    "fullname": "Quản Trị Viên"
+  }
+]
